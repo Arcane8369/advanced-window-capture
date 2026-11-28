@@ -14,6 +14,7 @@
 #include "awc-match.h"
 #include "awc-backend-wgc.h"
 #include "awc-backend-dc.h"
+#include "awc-audio.h"
 
 /* ---------------------------------------------------------------- 设置键 */
 
@@ -28,6 +29,7 @@
 #define S_FORCE_SDR "force_sdr"
 #define S_COMPAT "compatibility"
 #define S_ALLOW_TOOL "allow_tool_window"
+#define S_AUDIO "capture_audio"
 #define S_STATUS "status"
 
 #define TEXT_NAME obs_module_text("AdvancedWindowCapture")
@@ -43,6 +45,7 @@
 #define TEXT_FORCE_SDR obs_module_text("Awc.ForceSdr")
 #define TEXT_COMPAT obs_module_text("Awc.Compatibility")
 #define TEXT_ALLOW_TOOL obs_module_text("Awc.AllowToolWindow")
+#define TEXT_AUDIO obs_module_text("Awc.CaptureAudio")
 #define TEXT_STATUS obs_module_text("Awc.Diag")
 #define TEXT_REFRESH obs_module_text("Awc.Refresh")
 
@@ -64,11 +67,14 @@ struct awc_source {
 	bool client_area;
 	bool force_sdr;
 	bool compatibility;
+	bool audio;
 
 	/* 运行时 */
 	HWND hwnd;
 	struct awc_wgc *wgc;
 	struct awc_dc *dc;
+	struct awc_audio *audio_engine;
+	unsigned long audio_pid;
 	int backend;
 	float retry_timer;
 	int fail_count;
@@ -114,6 +120,60 @@ static void release_capture(struct awc_source *s)
 	s->backend = AWC_BACKEND_NONE;
 	s->last_w = 0;
 	s->last_h = 0;
+}
+
+/* ---------------------------------------------------------------- 音频 */
+
+static void stop_audio(struct awc_source *s)
+{
+	if (s->audio_engine) {
+		awc_audio_stop(s->audio_engine);
+		s->audio_engine = NULL;
+	}
+	s->audio_pid = 0;
+}
+
+/*
+ * 音频跟随窗口所属进程：窗口换了（重建 / 换进程）就重建会话，窗口没了就停。
+ *
+ * 原生窗口采集把音频委托给私有源 wasapi_process_output_capture，但那个源内部
+ * 仍用 ms_find_window() 定位窗口，同样过 check_window_valid()，对
+ * WS_EX_TOOLWINDOW 窗口必然失败。因此这里改为按 PID 直接做进程回环。
+ * 语义仍与原生一致：采的是「目标窗口所属进程（含子进程）」的声音。
+ */
+static void sync_audio(struct awc_source *s)
+{
+	if (!s->audio) {
+		if (s->audio_engine)
+			blog(LOG_INFO, "[awc] 已关闭音频采集");
+		stop_audio(s);
+		obs_source_set_audio_active(s->source, false);
+		return;
+	}
+
+	DWORD pid = 0;
+	if (!s->hwnd || !IsWindow(s->hwnd) || !GetWindowThreadProcessId(s->hwnd, &pid) || !pid) {
+		stop_audio(s);
+		return;
+	}
+
+	if (s->audio_engine && s->audio_pid == pid)
+		return;
+
+	if (s->audio_engine) {
+		blog(LOG_INFO, "[awc] 窗口进程变化（%lu -> %lu），重建音频会话",
+		     (unsigned long)s->audio_pid, (unsigned long)pid);
+		stop_audio(s);
+	}
+
+	s->audio_engine = awc_audio_start(s->source, pid);
+	if (s->audio_engine) {
+		s->audio_pid = pid;
+		obs_source_set_audio_active(s->source, true);
+		blog(LOG_INFO, "[awc] 音频跟随窗口进程: pid=%lu", (unsigned long)pid);
+	} else {
+		blog(LOG_WARNING, "[awc] 音频会话创建失败（pid=%lu）", (unsigned long)pid);
+	}
 }
 
 static bool start_wgc(struct awc_source *s)
@@ -270,6 +330,7 @@ static void awc_destroy(void *data)
 	if (!s)
 		return;
 
+	stop_audio(s);
 	release_capture(s);
 	bfree(s);
 }
@@ -293,6 +354,13 @@ static void awc_update(void *data, obs_data_t *settings)
 	s->force_sdr = obs_data_get_bool(settings, S_FORCE_SDR);
 	s->compatibility = obs_data_get_bool(settings, S_COMPAT);
 	s->filter.allow_tool_window = obs_data_get_bool(settings, S_ALLOW_TOOL);
+
+	const bool audio = obs_data_get_bool(settings, S_AUDIO);
+	if (s->audio != audio) {
+		s->audio = audio;
+		if (!audio)
+			stop_audio(s);
+	}
 
 	/* 配置变化 → 丢弃现有采集，重新定位 */
 	release_capture(s);
@@ -319,6 +387,7 @@ static void awc_get_defaults(obs_data_t *defaults)
 	obs_data_set_default_bool(defaults, S_FORCE_SDR, false);
 	obs_data_set_default_bool(defaults, S_COMPAT, false);
 	obs_data_set_default_bool(defaults, S_ALLOW_TOOL, true);
+	obs_data_set_default_bool(defaults, S_AUDIO, false);
 	obs_data_set_default_string(defaults, S_MATCH_EXE, "");
 	obs_data_set_default_string(defaults, S_MATCH_CLASS, "");
 	obs_data_set_default_string(defaults, S_MATCH_TITLE, "");
@@ -329,6 +398,7 @@ static void awc_hide(void *data)
 	struct awc_source *s = data;
 	if (!s)
 		return;
+	stop_audio(s);
 	release_capture(s);
 }
 
@@ -340,6 +410,9 @@ static void awc_tick(void *data, float seconds)
 
 	if (!obs_source_showing(s->source))
 		return;
+
+	/* 音频独立于视频后端，每 tick 按当前窗口同步一次 */
+	sync_audio(s);
 
 	/* 无匹配条件：不做任何事 */
 	if (!s->match.exe[0] && !s->match.cls[0] && !s->match.title[0])
@@ -558,6 +631,9 @@ static obs_properties_t *awc_properties(void *data)
 	/* ---- 过滤 ---- */
 	obs_properties_add_bool(ppts, S_ALLOW_TOOL, TEXT_ALLOW_TOOL);
 
+	/* ---- 音频 ---- */
+	obs_properties_add_bool(ppts, S_AUDIO, TEXT_AUDIO);
+
 	/* ---- 采集 ---- */
 	p = obs_properties_add_list(ppts, S_METHOD, TEXT_METHOD, OBS_COMBO_TYPE_LIST,
 				    OBS_COMBO_FORMAT_INT);
@@ -593,7 +669,8 @@ static obs_properties_t *awc_properties(void *data)
 struct obs_source_info awc_source_info = {
 	.id = "awc_window_capture",
 	.type = OBS_SOURCE_TYPE_INPUT,
-	.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_CUSTOM_DRAW | OBS_SOURCE_SRGB,
+	.output_flags = OBS_SOURCE_VIDEO | OBS_SOURCE_AUDIO | OBS_SOURCE_CUSTOM_DRAW |
+			OBS_SOURCE_SRGB,
 	.get_name = awc_getname,
 	.create = awc_create,
 	.destroy = awc_destroy,

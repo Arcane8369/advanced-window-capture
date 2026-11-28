@@ -31,12 +31,13 @@ if (!IsWindowVisible(window) || ...) return false;
 |---|---|---|
 | 0 | 源码调研、方案设计 | ✅ 完成（`docs/phase1-research.md`、`docs/architecture.md`） |
 | 1 | WGC 可行性独立验证 | ✅ 通过（`docs/wgc-test-report.md`） |
-| 2 | 项目脚手架 + 可构建的空插件 | ✅ 完成（当前） |
-| 3 | 窗口枚举 + 匹配 + WGC 采集 | ⬜ 待开始 |
-| 4 | BitBlt 后端 + AUTO 降级 + 诊断 | ⬜ |
-| 5 | 完整 UI + 重定位 + 打包 | ⬜ |
+| 2 | 项目脚手架 + 可构建的空插件 | ✅ 完成 |
+| 3 | 窗口枚举 + 匹配 + WGC 采集 | ✅ 完成，已在 OBS 内出画面（`docs/obs-integration-test.md`） |
+| 4 | BitBlt 后端 + AUTO 降级 | ✅ 已实现（BitBlt 路径尚未实机验证） |
+| 5 | 音频采集（进程回环） | ✅ 完成（`docs/audio-test.md`） |
+| 6 | 歧义 tie-break、打包与安装脚本 | ⬜ 待做 |
 
-当前 DLL 只完成「能被 OBS 加载」，尚未注册视频源。
+当前 DLL 已可作为独立视频源使用，并在真实 OBS 中采集到 UIPlatform 画面。
 
 ## 环境要求
 

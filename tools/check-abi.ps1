@@ -58,6 +58,12 @@ $expectedObs = @(
     'gs_effect_set_texture',
     'gs_technique_begin',
     'blog',
+    'obs_get_audio_info',
+    'obs_source_output_audio',
+    'obs_source_set_audio_active',
+    'obs_source_get_weak_source',
+    'obs_weak_source_get_source',
+    'obs_weak_source_release',
     'ms_get_window_title',
     'ms_get_window_class',
     'ms_get_window_exe'

@@ -39,6 +39,8 @@ add_library(awc-window-capture MODULE
     src/awc-backend-wgc.h
     src/awc-backend-dc.c
     src/awc-backend-dc.h
+    src/awc-audio.cpp
+    src/awc-audio.h
 )
 
 target_include_directories(awc-window-capture PRIVATE
@@ -69,6 +71,9 @@ target_link_libraries(awc-window-capture PRIVATE
     d3d11
     dxgi
     ole32
+    # WASAPI 进程回环：ActivateAudioInterfaceAsync 在 mmdevapi.lib
+    mmdevapi
+    propsys
 )
 
 set_target_properties(awc-window-capture PROPERTIES
