@@ -19,11 +19,15 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # 插件从 obs.dll 依赖的符号（随实现推进逐步补充）
+#
+# 注意：以下三个不是 obs.dll 的导出，不要放进清单——
+#   obs_module_text        由 OBS_MODULE_USE_DEFAULT_LOCALE 宏在插件内部生成
+#   obs_module_file        是宏，展开为 obs_find_module_file()
+#   obs_module_config_path 是宏，展开为 obs_module_get_config_path()
 $expectedObs = @(
     'obs_register_source_s',
-    'obs_module_text',
-    'obs_module_file',
-    'obs_module_config_path',
+    'obs_find_module_file',
+    'obs_module_get_config_path',
     'obs_properties_create',
     'obs_properties_add_list',
     'obs_properties_add_bool',
