@@ -76,12 +76,28 @@ capture->texture = gs_texture_create(capture->width, capture->height, GS_BGRA, 1
 
 ## 五、遗留说明
 
-> **用户实机补充（2026-11-28）**：原版窗口采集的 BitBlt 模式在这台机器上同样无法正常工作。
-> 说明这类窗口的 GDI 抓取本身就不稳定，**BitBlt 只作兜底，默认仍用 WGC**。
-> 本次验证能抓到画面（74.8%）属于"恰好可用"，不应作为可靠性承诺。
+> **用户实机补充（2026-11-28）**：这台机器上**不装本插件、用 OBS 原版窗口采集的 BitBlt 模式也无法工作**。
+> 也就是说问题不在「这个窗口」，而在原生默认的 GDI 抓取路径。
+
+原生 `dc-capture.c` 有两条完全不同的路径：
+
+| 路径 | 纹理 | 写帧方式 |
+|---|---|---|
+| 默认（`compatibility=false`） | `gs_texture_create_gdi`，GDI 兼容 DXGI 纹理 | `gs_texture_get_dc` → `IDXGISurface1::GetDC` → BitBlt → `gs_texture_release_dc` |
+| compatibility 模式 | `gs_texture_create`（`GS_DYNAMIC`，普通纹理） | BitBlt 到 DIB → `gs_texture_set_image` |
+
+本插件用的就是**第二条**（普通纹理 + `gs_texture_set_image`），因此：
+**原生默认路径在这台机器上失效，而本插件的 BitBlt 后端反而可用。**
+
+这带来两个结论：
+
+1. 原版 BitBlt 不可用**不能**用来说明「这个窗口不支持 GDI 抓取」——窗口是好的，是路径问题。
+2. 本插件的 BitBlt 有独立价值：在原生 BitBlt 完全失效的机器上仍然能出画面。
+   但它依然是兜底方案，默认走 WGC（更稳、不受遮挡影响、性能更好）。
 
 - 目前 BitBlt 后端统一用 `GS_DYNAMIC` 动态纹理（相当于原生 compatibility 分支）。
-  原生默认分支用 `gs_texture_create_gdi` + 显存直写，性能更好，后续可优化。
+  若将来需要更高性能，可引入 `gs_texture_create_gdi` 路径，但**在本机已验证该路径不可用**，
+  所以不做这个优化。
 - BitBlt 抓的是**客户区**，与原生一致；窗口被其他窗口遮挡时抓到的可能是遮挡内容，
   这是 GDI 抓取的固有限制（WGC 不受影响）。
 - 未测试：窗口最小化、跨 DPI 移动、长时间运行。WGC 仍是推荐路径，BitBlt 定位为兜底。

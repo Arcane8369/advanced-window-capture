@@ -506,7 +506,7 @@ static void awc_tick(void *data, float seconds)
 		if (!s->dc_probe_reported && pct >= 0.0f) {
 			s->dc_probe_reported = true;
 			if (pct <= 0.01f) {
-				status_append(s, L"BitBlt 画面全黑（该窗口可能不支持 GDI 抓取，建议改用 WGC）");
+				status_append(s, L"BitBlt 画面全黑（GDI 抓取可能不可用，建议改用 WGC）");
 			} else {
 				wchar_t buf[64] = {0};
 				_snwprintf_s(buf, _countof(buf), _TRUNCATE,

@@ -168,7 +168,7 @@ bool awc_dc_capture(struct awc_dc *dc)
 			     dc->width, dc->height, (unsigned long long)total,
 			     (double)dc->probe_pct, dc->probe_count,
 			     (dc->probe_pct <= 0.01f)
-				     ? "（全黑，该窗口不支持 GDI 抓取，请改用 WGC）"
+				     ? "（全黑，GDI 抓取在本机可能不可用，请改用 WGC）"
 				     : "");
 		}
 	}

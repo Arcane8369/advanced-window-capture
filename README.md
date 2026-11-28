@@ -127,6 +127,8 @@ ABI 已核对（`tools/check-abi.ps1`）：这些函数全部接受标量参数�
 | PowerShell 脚本报「意外的标记 }」 | PS 5.1 默认按 ANSI 读 `.ps1`，UTF-8 中文变乱码后引号失衡 | 所有 `.ps1` 存为 **UTF-8 with BOM** |
 | `wprintf` 输出中文到文件全是乱码 | CRT 按当前代码页转换 | `_setmode(_fileno(stdout), _O_U8TEXT)` |
 | XLNK1107 无法读取 obs.dll | 把 DLL 当作可链接库传给了链接器 | 用 `INTERFACE IMPORTED` 目标指向现场生成的 `obs.lib` |
+| BitBlt 后端创建纹理失败，`gs_texture_create` 返回 NULL | 传了 `&nullptr_ptr`（非 NULL 指针），D3D11 后端因此走 `InitSRD`，用 `pSysMem = NULL` 调 `CreateTexture2D` → `E_INVALIDARG` | 传裸 `NULL`，与原生 `dc-capture.c` 一致 |
+| 原版窗口采集的 BitBlt 在本机完全不出画面 | 原生默认走 `gs_texture_create_gdi` + `IDXGISurface1::GetDC`，该路径在本机不可用 | 本插件走「普通纹理 + `gs_texture_set_image`」（等价原生 compat 模式），反而可用。详见 `docs/bitblt-test.md` |
 
 ## 许可证
 
