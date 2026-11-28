@@ -111,6 +111,18 @@ target_compile_options(wgc-test PRIVATE /utf-8 /W3
 target_link_libraries(wgc-test PRIVATE
     user32 gdi32 d3d11 dxgi dwmapi windowscodecs ole32 WindowsApp)
 
+# ---------------------------------------------------------------------------
+# 枚举 / 匹配模块的独立验证程序（纯 Win32，不依赖 OBS）
+# ---------------------------------------------------------------------------
+add_executable(enum-test EXCLUDE_FROM_ALL
+    tests/enum-test.c
+    src/awc-enum.c
+    src/awc-match.c
+)
+target_compile_definitions(enum-test PRIVATE UNICODE _UNICODE)
+target_compile_options(enum-test PRIVATE /utf-8 /W3)
+target_link_libraries(enum-test PRIVATE user32 gdi32 dwmapi psapi)
+
 message(STATUS "----------------------------------------------------------")
 message(STATUS "Advanced Window Capture ${PROJECT_VERSION}")
 message(STATUS "  生成器      : ${CMAKE_GENERATOR}")
