@@ -1,0 +1,55 @@
+# ============================================================
+# Advanced Window Capture — .gitignore
+# ============================================================
+
+# ---- 构建产物 ----
+build/
+build-*/
+out/
+install/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.obj
+*.exe
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.iobj
+*.ipdb
+*.tlog
+*.lastbuildstate
+*.idb
+*.resources
+*.res
+
+# ---- 第三方依赖（本地副本，可随时按 tag 重新克隆，不入库）----
+_deps/
+
+# ---- IDE / 编辑器缓存 ----
+.vs/
+.vscode/
+.idea/
+CMakeUserPresets.json
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+.vsconfig
+
+# ---- 临时文件 ----
+*.tmp
+*.bak
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ============================================================
+# 例外：阶段 1 回归验证证据需要入库
+# ============================================================
+!tests/evidence/wgc-test.log
+!tests/evidence/wgc-frame.png

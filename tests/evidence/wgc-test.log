@@ -1,0 +1,38 @@
+未指定 HWND，按类名+标题查找 UIPlatform ...
+=== 1. 窗口信息 ===
+--- 目标窗口 ---
+  HWND      : 0x01C31BFC
+  PID       : 16100
+  类名      : Qt5158QWindowToolSaveBits
+  标题      : UIPlatform
+  Style     : 0x96000000
+  ExStyle   : 0x00080080
+  Visible   : true
+  Iconic    : false
+  Cloaked   : 0
+  WindowRect: 238,196 1537x865
+  ClientRect: 1536x864
+  GW_OWNER  : 0x000E1132
+  GetParent : 0x000E1132
+
+=== 2. 创建 D3D11 设备 ===
+  OK
+
+=== 3. CreateForWindow（关键步骤）===
+  OK  采集尺寸 = 1921x1081
+
+=== 4. 建立帧池与会话 ===
+  OK
+  已关闭捕获边框
+
+=== 5. 开始采集，等待首帧 ===
+  OK  收到帧 (frame_count=1)
+
+=== 6. 黑屏判定 ===
+  非黑像素占比 = 73.54%
+  [OK] 画面有内容
+
+=== 7. 已保存首帧 ===
+  C:\Users\admin\WorkBuddy\2026-11-28-14-37-16\obs-awc\test\build\wgc-frame.png
+
+结论：WGC 捕获链路可用。

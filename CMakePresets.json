@@ -1,0 +1,62 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Visual Studio 18 2026",
+      "architecture": {
+        "value": "x64",
+        "strategy": "set"
+      },
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/build/install",
+        "OBS_INSTALL_DIR": "D:/Program Files (x86)/Steam/steamapps/common/OBS Studio",
+        "OBS_SOURCE_DIR": "${sourceDir}/_deps/obs-studio-33.0.1"
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (x64)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (x64)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Release"
+      }
+    },
+    {
+      "name": "release-install",
+      "displayName": "Release (x64) + 直接装进 OBS",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "AWC_INSTALL_TO_OBS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "configuration": "Release"
+    }
+  ]
+}
