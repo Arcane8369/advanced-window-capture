@@ -36,7 +36,7 @@ if (!IsWindowVisible(window) || ...) return false;
 | 4 | BitBlt 后端 + AUTO 降级 | ✅ 完成，已实机验证出画面（`docs/bitblt-test.md`） |
 | 5 | 音频采集（进程回环） | ✅ 完成（`docs/audio-test.md`） |
 | 6 | 同分 tie-break | ✅ 完成（`docs/enum-match-test.md` 第 7 节） |
-| 7 | 打包与安装脚本 | ⬜ 待做 |
+| 7 | 打包与安装脚本 | ✅ 完成（`tools/install.ps1` / `uninstall.ps1`） |
 
 当前 DLL 已可作为独立视频源使用，并在真实 OBS 中采集到 UIPlatform 画面。
 
@@ -78,13 +78,31 @@ cmake --build --preset release
 ```
 <OBS>/obs-plugins/64bit/awc-window-capture.dll
 <OBS>/data/obs-plugins/awc-window-capture/locale/*.ini
+<OBS>/data/obs-plugins/awc-window-capture/install-manifest.json   # 卸载清单
 ```
+
+```powershell
+# 自动定位 OBS（Steam / 官方安装版都能找到）
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1
+
+# 或指定目录
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -ObsDir "D:\...\OBS Studio"
+```
+
+脚本会先检查目标 DLL 是否被占用（即 OBS 是否在运行），被占用时直接报错而不是半途失败。
+也可以用 CMake：
 
 ```powershell
 cmake --install build/release --config Release --prefix "<OBS 安装目录>"
 ```
 
-卸载：删除上述文件和目录即可。**没有注册表项、没有服务、没有驱动。**
+卸载：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/uninstall.ps1
+```
+
+依据安装清单精确删除，并清理空目录。**没有注册表项、没有服务、没有驱动。**
 
 ## 设计要点
 
