@@ -80,6 +80,7 @@ struct awc_source {
 	int fail_count;
 	bool ambiguous;
 	bool minimized;
+	bool dc_probe_reported;
 	wchar_t status[256];
 	uint32_t last_w;
 	uint32_t last_h;
@@ -118,6 +119,7 @@ static void release_capture(struct awc_source *s)
 	obs_leave_graphics();
 
 	s->backend = AWC_BACKEND_NONE;
+	s->dc_probe_reported = false;
 	s->last_w = 0;
 	s->last_h = 0;
 }
@@ -291,6 +293,15 @@ static void do_relocate(struct awc_source *s)
 		return;
 	}
 
+	if (r.tie_broken) {
+		char exe_u[AWC_MAX_EXE * 3] = {0};
+		os_wcs_to_utf8(r.best.exe, 0, exe_u, sizeof(exe_u));
+		blog(LOG_INFO,
+		     "[awc] 同分择优: %d 个窗口同分 %d，按「%s」选中 HWND=0x%08IX exe=%s",
+		     r.ties, r.best_score, awc_tie_rule_name(r.tie_rule),
+		     (unsigned long long)(uintptr_t)r.best.hwnd, exe_u);
+	}
+
 	s->hwnd = r.best.hwnd;
 	s->ambiguous = false;
 	{
@@ -302,6 +313,12 @@ static void do_relocate(struct awc_source *s)
 	}
 	set_status(s, L"已定位 HWND=0x%08IX [%s] %s", (unsigned long long)(uintptr_t)r.best.hwnd,
 		   r.best.exe, r.best.title);
+	if (r.tie_broken) {
+		wchar_t rule[64] = {0};
+		os_utf8_to_wcs(awc_tie_rule_name(r.tie_rule), 0, rule, 64);
+		status_append(s, rule);
+		status_append(s, L"择优");
+	}
 }
 
 /* ---------------------------------------------------------------- 回调 */
@@ -482,7 +499,21 @@ static void awc_tick(void *data, float seconds)
 	} else if (s->backend == AWC_BACKEND_DC) {
 		obs_enter_graphics();
 		awc_dc_capture(s->dc);
+		const float pct = awc_dc_probe_percent(s->dc);
 		obs_leave_graphics();
+
+		/* 首帧统计出来后立即反馈，避免"有画面框但全黑"无从判断 */
+		if (!s->dc_probe_reported && pct >= 0.0f) {
+			s->dc_probe_reported = true;
+			if (pct <= 0.01f) {
+				status_append(s, L"BitBlt 画面全黑（该窗口可能不支持 GDI 抓取，建议改用 WGC）");
+			} else {
+				wchar_t buf[64] = {0};
+				_snwprintf_s(buf, _countof(buf), _TRUNCATE,
+					     L"非黑像素 %.1f%%", (double)pct);
+				status_append(s, buf);
+			}
+		}
 	}
 }
 

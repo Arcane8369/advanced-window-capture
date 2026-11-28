@@ -112,9 +112,14 @@ int wmain(int argc, wchar_t **argv)
 	wprintf(L"  本模块过滤下能否找到: %s\n", r.found ? L"能" : L"不能");
 	if (r.found) {
 		print_window(&r.best, L"  ");
-		wprintf(L"  候选数=%d 并列数=%d 最佳分=%d 歧义=%s\n\n", r.candidates, r.ties,
+		wprintf(L"  候选数=%d 并列数=%d 最佳分=%d 歧义=%s\n", r.candidates, r.ties,
 			r.best_score, r.ambiguous ? L"是" : L"否");
-
+		if (r.tie_broken) {
+			wchar_t rb[64];
+			MultiByteToWideChar(CP_UTF8, 0, awc_tie_rule_name(r.tie_rule), -1, rb, 64);
+			wprintf(L"  同分择优: 依据「%ls」\n", rb);
+		}
+		wprintf(L"\n");
 		wprintf(L"  逐项复刻原生 check_window_valid: %s\n",
 			awc_native_check_window_valid(r.best.hwnd)
 				? L"通过（与预期不符，请检查）"
@@ -124,17 +129,26 @@ int wmain(int argc, wchar_t **argv)
 	}
 	wprintf(L"\n");
 
-	/* ---------------- 4. 歧义识别 ---------------- */
-	wprintf(L"=== 4. 歧义识别（用宽泛条件人为制造多候选）===\n");
+	/* ---------------- 4. 同分择优 / 歧义识别 ---------------- */
+	wprintf(L"=== 4. 同分择优（用宽泛条件人为制造多候选）===\n");
 	struct awc_match loose;
 	RtlZeroMemory(&loose, sizeof(loose));
 	wcscpy_s(loose.exe, AWC_MAX_EXE, L"*");
 	struct awc_find_result rl = awc_find(&on, &loose, AWC_PRIO_EXE);
 	wprintf(L"  条件: 进程名=* （匹配所有窗口）\n");
-	wprintf(L"  候选数=%d 并列数=%d 歧义=%s %s\n", rl.candidates, rl.ties,
-		rl.ambiguous ? L"是" : L"否",
-		rl.ambiguous ? L"→ 插件会拒绝采集并报歧义，而不是随便取第一个"
-			     : L"→ 唯一候选，可安全采集");
+	wprintf(L"  候选数=%d 并列数=%d 歧义=%s\n", rl.candidates, rl.ties,
+		rl.ambiguous ? L"是" : L"否");
+	if (rl.found) {
+		if (rl.tie_broken) {
+			wchar_t rb[64];
+			MultiByteToWideChar(CP_UTF8, 0, awc_tie_rule_name(rl.tie_rule), -1, rb,
+					    64);
+			wprintf(L"  → 按「%ls」择优，选中: ", rb);
+			print_window(&rl.best, L"");
+		} else if (rl.ambiguous) {
+			wprintf(L"  → 择优键完全相同，插件会拒绝采集（不随便取第一个）\n");
+		}
+	}
 
 	/* ---------------- 5. 通配匹配自测 ---------------- */
 	wprintf(L"\n=== 5. 通配匹配自测 ===\n");

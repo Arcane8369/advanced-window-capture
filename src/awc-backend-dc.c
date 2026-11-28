@@ -23,6 +23,10 @@ struct awc_dc {
 	uint32_t height;
 	bool compatibility;
 	bool valid;
+	int capture_calls; /* capture 调用次数，用于安排探测时机 */
+	int probe_count;   /* 已探测次数 */
+	bool probe_done;   /* 探测已定论 */
+	float probe_pct;   /* 非黑像素比例（%），-1 表示尚未定论 */
 };
 
 struct awc_dc *awc_dc_open(HWND hwnd, uint32_t width, uint32_t height, bool compatibility)
@@ -35,6 +39,7 @@ struct awc_dc *awc_dc_open(HWND hwnd, uint32_t width, uint32_t height, bool comp
 	dc->width = width;
 	dc->height = height;
 	dc->compatibility = compatibility;
+	dc->probe_pct = -1.0f;
 
 	BITMAPINFO bmi;
 	RtlZeroMemory(&bmi, sizeof(bmi));
@@ -46,21 +51,35 @@ struct awc_dc *awc_dc_open(HWND hwnd, uint32_t width, uint32_t height, bool comp
 	bmi.bmiHeader.biCompression = BI_RGB;
 
 	dc->mem_dc = CreateCompatibleDC(NULL);
-	if (!dc->mem_dc)
+	if (!dc->mem_dc) {
+		blog(LOG_ERROR, "[awc] BitBlt: CreateCompatibleDC 失败 (err=%lu)",
+		     (unsigned long)GetLastError());
 		goto fail;
+	}
 
 	dc->dib = CreateDIBSection(dc->mem_dc, &bmi, DIB_RGB_COLORS, (void **)&dc->bits, NULL, 0);
-	if (!dc->dib || !dc->bits)
+	if (!dc->dib || !dc->bits) {
+		blog(LOG_ERROR, "[awc] BitBlt: CreateDIBSection 失败 (err=%lu, %ux%u)",
+		     (unsigned long)GetLastError(), width, height);
 		goto fail;
+	}
 
 	dc->old_bmp = SelectObject(dc->mem_dc, dc->dib);
 
-	/* 兼容性模式：使用普通动态纹理；否则用 GDI 纹理（原生 BitBlt 的默认做法） */
+	/*
+	 * 兼容性模式：使用普通动态纹理（原生 compatibility 分支的做法）。
+	 *
+	 * 注意这里必须传裸 NULL，不能传 &init_data：D3D11 后端只要 data != NULL
+	 * 就会走 InitSRD，用 pSysMem = NULL 调 CreateTexture2D，返回 E_INVALIDARG，
+	 * 表现为 gs_texture_create 返回 NULL。
+	 */
 	const uint32_t flags = GS_DYNAMIC;
-	const uint8_t *init_data = NULL;
-	dc->tex = gs_texture_create(width, height, GS_BGRA, 1, &init_data, flags);
-	if (!dc->tex)
+	dc->tex = gs_texture_create(width, height, GS_BGRA, 1, NULL, flags);
+	if (!dc->tex) {
+		blog(LOG_ERROR, "[awc] BitBlt: gs_texture_create 失败 (%ux%u, flags=0x%X)",
+		     width, height, flags);
 		goto fail;
+	}
 
 	dc->valid = true;
 	return dc;
@@ -113,6 +132,47 @@ bool awc_dc_capture(struct awc_dc *dc)
 		return false;
 
 	gs_texture_set_image(dc->tex, dc->bits, dc->width * 4, false);
+
+	/*
+	 * 首帧诊断：BitBlt 对某些硬件渲染的窗口会"成功但全黑"，
+	 * 只看返回值无法判断，必须抽样看像素。抽样步长 8 像素，成本可忽略。
+	 */
+	dc->capture_calls++;
+	if (!dc->probe_done &&
+	    (dc->capture_calls == 1 || dc->capture_calls == 31 || dc->capture_calls == 91)) {
+		const uint32_t stride = dc->width * 4;
+		size_t total = 0, nonblack = 0;
+		for (uint32_t y = 0; y < dc->height; y += 8) {
+			const BYTE *row = dc->bits + (size_t)y * stride;
+			for (uint32_t x = 0; x < dc->width; x += 8) {
+				const BYTE *p = row + (size_t)x * 4;
+				total++;
+				if ((p[0] | p[1] | p[2]) != 0)
+					nonblack++;
+			}
+		}
+
+		const double pct = total ? (100.0 * (double)nonblack / (double)total) : 0.0;
+		if ((float)pct > dc->probe_pct)
+			dc->probe_pct = (float)pct;
+		dc->probe_count++;
+
+		/*
+		 * 只在「采到内容」或「已经探了 3 次仍全黑」时定论。
+		 * 窗口刚重建时首帧可能是黑屏，单次探测会误判成"不支持 BitBlt"。
+		 */
+		if (pct > 0.01 || dc->probe_count >= 3) {
+			dc->probe_done = true;
+			blog(LOG_INFO,
+			     "[awc] BitBlt 画面诊断: %ux%u, 抽样 %llu 点, 非黑像素 %.2f%%（探测 %d 次）%s",
+			     dc->width, dc->height, (unsigned long long)total,
+			     (double)dc->probe_pct, dc->probe_count,
+			     (dc->probe_pct <= 0.01f)
+				     ? "（全黑，该窗口不支持 GDI 抓取，请改用 WGC）"
+				     : "");
+		}
+	}
+
 	return true;
 }
 
@@ -136,4 +196,9 @@ uint32_t awc_dc_width(const struct awc_dc *dc)
 uint32_t awc_dc_height(const struct awc_dc *dc)
 {
 	return dc ? dc->height : 0;
+}
+
+float awc_dc_probe_percent(const struct awc_dc *dc)
+{
+	return (dc && dc->probe_done) ? dc->probe_pct : -1.0f;
 }

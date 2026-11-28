@@ -29,3 +29,11 @@ void awc_dc_render(struct awc_dc *dc);
 
 uint32_t awc_dc_width(const struct awc_dc *dc);
 uint32_t awc_dc_height(const struct awc_dc *dc);
+
+/*
+ * 首帧非黑像素比例（0~100）。返回负数表示还没抓到首帧。
+ *
+ * BitBlt 对"成功但全黑"的窗口无法从返回值区分，只能靠这个统计。
+ * 硬件渲染 / DWM 合成的窗口（例如 Qt、Unity）常见全黑。
+ */
+float awc_dc_probe_percent(const struct awc_dc *dc);

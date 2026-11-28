@@ -5,6 +5,7 @@
     python tests/make-test-scene.py <输出目录>/awc-test.json [--audio]
 """
 import json
+import os
 import sys
 import uuid
 
@@ -37,7 +38,11 @@ def common(name, uid, sid):
 
 def main():
     out = sys.argv[1]
-    audio = "--audio" in sys.argv[2:]
+    args = sys.argv[2:]
+    audio = "--audio" in args
+    method = 0
+    if "--method" in args:
+        method = {"auto": 0, "wgc": 1, "bitblt": 2}[args[args.index("--method") + 1].lower()]
 
     src_uuid = str(uuid.uuid4())
     scene_uuid = str(uuid.uuid4())
@@ -52,7 +57,7 @@ def main():
         "match_exe": "",
         "match_class": "Qt5158QWindowToolSaveBits",
         "match_title": "UIPlatform",
-        "method": 0, "priority": 0,
+        "method": method, "priority": 0,
         "cursor": True, "client_area": True, "force_sdr": False,
         "compatibility": False, "allow_tool_window": True,
         "capture_audio": audio,
@@ -61,8 +66,9 @@ def main():
         src["mixers"] = 255
         src["volume"] = 1.0
 
+    coll_name = os.path.splitext(os.path.basename(out))[0]
     coll = {
-        "name": "awc-test", "version": 2, "canvases": [], "groups": [],
+        "name": coll_name, "version": 2, "canvases": [], "groups": [],
         "sources": [scene, src],
         "scene_order": [{"name": "AWC 测试场景"}],
         "current_scene": "AWC 测试场景", "current_program_scene": "AWC 测试场景",
@@ -75,7 +81,7 @@ def main():
 
     with open(out, "w", encoding="utf-8") as f:
         json.dump(coll, f, ensure_ascii=False, indent=2)
-    print("已生成:", out, "audio =", audio)
+    print("已生成:", out, "audio =", audio, "method =", method)
 
 
 if __name__ == "__main__":

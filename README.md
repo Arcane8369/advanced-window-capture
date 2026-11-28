@@ -33,9 +33,10 @@ if (!IsWindowVisible(window) || ...) return false;
 | 1 | WGC 可行性独立验证 | ✅ 通过（`docs/wgc-test-report.md`） |
 | 2 | 项目脚手架 + 可构建的空插件 | ✅ 完成 |
 | 3 | 窗口枚举 + 匹配 + WGC 采集 | ✅ 完成，已在 OBS 内出画面（`docs/obs-integration-test.md`） |
-| 4 | BitBlt 后端 + AUTO 降级 | ✅ 已实现（BitBlt 路径尚未实机验证） |
+| 4 | BitBlt 后端 + AUTO 降级 | ✅ 完成，已实机验证出画面（`docs/bitblt-test.md`） |
 | 5 | 音频采集（进程回环） | ✅ 完成（`docs/audio-test.md`） |
-| 6 | 歧义 tie-break、打包与安装脚本 | ⬜ 待做 |
+| 6 | 同分 tie-break | ✅ 完成（`docs/enum-match-test.md` 第 7 节） |
+| 7 | 打包与安装脚本 | ⬜ 待做 |
 
 当前 DLL 已可作为独立视频源使用，并在真实 OBS 中采集到 UIPlatform 画面。
 
@@ -145,3 +146,8 @@ ABI 已核对（`tools/check-abi.ps1`）：这些函数全部接受标量参数�
 | `docs/wgc-test-report.md` | 阶段 1 WGC 验证报告（含 HRESULT、帧尺寸、非黑像素占比） |
 | `tests/wgc-test.cpp` | 独立 WGC 验证程序（不依赖 OBS，可随时回归） |
 | `tests/evidence/` | 阶段 1 验证证据：首帧截图、运行日志 |
+| `docs/obs-integration-test.md` | OBS 内集成验证：源加载、定位、帧流入 |
+| `docs/audio-test.md` | 音频采集（进程回环）实现与实测 |
+| `docs/bitblt-test.md` | BitBlt 后端实机验证与缺陷记录 |
+| `docs/enum-match-test.md` | 枚举差异、匹配、同分择优的实测数据 |
+| `tests/make-test-scene.py` | 生成 portable 测试场景（`--audio` / `--method`） |
