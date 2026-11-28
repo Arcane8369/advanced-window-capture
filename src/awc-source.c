@@ -375,6 +375,7 @@ static void awc_update(void *data, obs_data_t *settings)
 	const bool audio = obs_data_get_bool(settings, S_AUDIO);
 	if (s->audio != audio) {
 		s->audio = audio;
+		blog(LOG_INFO, "[awc] 音频采集: %s", audio ? "开" : "关");
 		if (!audio)
 			stop_audio(s);
 	}
@@ -662,9 +663,6 @@ static obs_properties_t *awc_properties(void *data)
 	/* ---- 过滤 ---- */
 	obs_properties_add_bool(ppts, S_ALLOW_TOOL, TEXT_ALLOW_TOOL);
 
-	/* ---- 音频 ---- */
-	obs_properties_add_bool(ppts, S_AUDIO, TEXT_AUDIO);
-
 	/* ---- 采集 ---- */
 	p = obs_properties_add_list(ppts, S_METHOD, TEXT_METHOD, OBS_COMBO_TYPE_LIST,
 				    OBS_COMBO_FORMAT_INT);
@@ -682,6 +680,10 @@ static obs_properties_t *awc_properties(void *data)
 	obs_properties_add_bool(ppts, S_CLIENT_AREA, TEXT_CLIENT_AREA);
 	obs_properties_add_bool(ppts, S_FORCE_SDR, TEXT_FORCE_SDR);
 	obs_properties_add_bool(ppts, S_COMPAT, TEXT_COMPAT);
+
+	/* ---- 音频（位置与原生一致：放在采集相关选项之后）---- */
+	p = obs_properties_add_bool(ppts, S_AUDIO, TEXT_AUDIO);
+	obs_property_set_long_description(p, obs_module_text("Awc.CaptureAudio.Desc"));
 
 	/* ---- 诊断 ---- */
 	char status_utf8[1024] = {0};
