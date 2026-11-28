@@ -30,6 +30,15 @@ find_package(OBS REQUIRED)
 # ---------------------------------------------------------------------------
 add_library(awc-window-capture MODULE
     src/plugin-main.c
+    src/awc-source.c
+    src/awc-enum.c
+    src/awc-enum.h
+    src/awc-match.c
+    src/awc-match.h
+    src/awc-backend-wgc.c
+    src/awc-backend-wgc.h
+    src/awc-backend-dc.c
+    src/awc-backend-dc.h
 )
 
 target_include_directories(awc-window-capture PRIVATE

@@ -1,0 +1,6 @@
+19:36:48.108: [awc] Advanced Window Capture 已加载（libobs 33.0.1）
+19:36:48.108: [awc] 采集后端: WGC=可用, BitBlt=可用
+19:36:48.757: [awc] 定位到窗口 HWND=0x01C31BFC exe=PlatformProcess.exe title=UIPlatform
+19:36:48.757: [awc] 设置更新: exe=PlatformProcess.exe class=Qt5158QWindowToolSaveBits title=UIPlatform method=0 tool_window=1
+19:36:48.926: [awc] 采集已建立: WGC, HWND=0x01C31BFC, 0x0
+19:36:48.967: [awc] 采集尺寸更新: 1921x1081
