@@ -76,6 +76,10 @@ capture->texture = gs_texture_create(capture->width, capture->height, GS_BGRA, 1
 
 ## 五、遗留说明
 
+> **用户实机补充（2026-11-28）**：原版窗口采集的 BitBlt 模式在这台机器上同样无法正常工作。
+> 说明这类窗口的 GDI 抓取本身就不稳定，**BitBlt 只作兜底，默认仍用 WGC**。
+> 本次验证能抓到画面（74.8%）属于"恰好可用"，不应作为可靠性承诺。
+
 - 目前 BitBlt 后端统一用 `GS_DYNAMIC` 动态纹理（相当于原生 compatibility 分支）。
   原生默认分支用 `gs_texture_create_gdi` + 显存直写，性能更好，后续可优化。
 - BitBlt 抓的是**客户区**，与原生一致；窗口被其他窗口遮挡时抓到的可能是遮挡内容，

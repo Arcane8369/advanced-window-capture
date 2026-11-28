@@ -83,35 +83,46 @@ set_target_properties(awc-window-capture PROPERTIES
 )
 
 # ---------------------------------------------------------------------------
-# 安装布局：与 OBS 插件目录约定一致
-#   <OBS>/obs-plugins/64bit/awc-window-capture.dll
-#   <OBS>/data/obs-plugins/awc-window-capture/locale/*.ini
+# 安装布局：OBS 33 的「插件包」约定（PluginModuleLoader_Windows.cpp）
+#
+#   <prefix>/obs-studio/plugins/<Plugin>/<Plugin>.dll
+#   <prefix>/obs-studio/plugins/<Plugin>/data/locale/*.ini
+#
+# 于是 `cmake --install ... --prefix "C:/ProgramData"` 会直接落到
+#   C:\ProgramData\obs-studio\plugins\awc-window-capture\
+# 免安装版则把 prefix 指向 <OBS 根目录>，落到 <OBS>/plugins/awc-window-capture/
 # ---------------------------------------------------------------------------
+set(AWC_BUNDLE_DIR "obs-studio/plugins/awc-window-capture")
+
 install(TARGETS awc-window-capture
-    RUNTIME DESTINATION "obs-plugins/64bit"
-    LIBRARY DESTINATION "obs-plugins/64bit"
+    RUNTIME DESTINATION "${AWC_BUNDLE_DIR}"
+    LIBRARY DESTINATION "${AWC_BUNDLE_DIR}"
 )
 
 install(DIRECTORY data/
-    DESTINATION "data/obs-plugins/awc-window-capture"
+    DESTINATION "${AWC_BUNDLE_DIR}/data"
     FILES_MATCHING PATTERN "*.ini"
 )
 
 # ---------------------------------------------------------------------------
-# 便捷目标：直接装进正在使用的 OBS（需显式开启，避免误覆盖）
+# 便捷目标：构建后直接装到系统插件目录（需显式开启）
+#
+# 目标目录固定为 %ProgramData%\obs-studio\plugins\awc-window-capture，
+# 与 OBS 33 的插件包约定一致，不写入 OBS 安装目录。
 # ---------------------------------------------------------------------------
-option(AWC_INSTALL_TO_OBS "构建后直接复制插件到 OBS 安装目录" OFF)
-if(AWC_INSTALL_TO_OBS)
+option(AWC_INSTALL_TO_SYSTEM "构建后复制到 %ProgramData%\\obs-studio\\plugins" OFF)
+if(AWC_INSTALL_TO_SYSTEM)
+    set(AWC_PROGRAM_DATA "$ENV{ProgramData}" CACHE PATH "%ProgramData% 路径")
     add_custom_command(TARGET awc-window-capture POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+                "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/data/locale"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "$<TARGET_FILE:awc-window-capture>"
-                "${OBS_NATIVE_PLUGIN}/awc-window-capture.dll"
-        COMMAND ${CMAKE_COMMAND} -E make_directory
-                "${OBS_INSTALL_DIR}/data/obs-plugins/awc-window-capture/locale"
+                "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/awc-window-capture.dll"
         COMMAND ${CMAKE_COMMAND} -E copy_directory
                 "${CMAKE_CURRENT_SOURCE_DIR}/data/locale"
-                "${OBS_INSTALL_DIR}/data/obs-plugins/awc-window-capture/locale"
-        COMMENT "已复制插件到 ${OBS_NATIVE_PLUGIN}"
+                "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/data/locale"
+        COMMENT "已复制插件到 ${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture"
     )
 endif()
 

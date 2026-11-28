@@ -332,7 +332,7 @@ OBS 安装包只有 DLL/PDB，没有头文件和 `.lib`。方案：
 | Windows SDK | `E:\Windows Kits\10` / 10.0.26100.0（含 cppwinrt） | ✅ 已装 |
 
 链接选项：`/MT`（静态 CRT，避免与 OBS 自带 `vcruntime140.dll` 版本冲突）、`/std:c++17`、`UNICODE`。
-输出：`awc-window-capture.dll`，安装到 `obs-plugins/64bit/`，**只新增文件，不覆盖任何原生 DLL**。
+输出：`awc-window-capture.dll`，放到 `C:\ProgramData\obs-studio\plugins\awc-window-capture\`（OBS 33 插件包布局），**只新增文件，不覆盖任何原生 DLL**。
 
 卸载：删 DLL + `data/obs-plugins/awc-window-capture/` 即可，无注册表项、无驱动、无服务。
 

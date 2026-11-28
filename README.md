@@ -73,36 +73,26 @@ cmake --build --preset release
 
 ## 安装与卸载
 
-安装（只新增文件，不覆盖任何原生 DLL）：
+OBS 33 起支持「插件包」布局，插件放在系统目录即可，**不需要动 OBS 安装目录**：
 
 ```
-<OBS>/obs-plugins/64bit/awc-window-capture.dll
-<OBS>/data/obs-plugins/awc-window-capture/locale/*.ini
-<OBS>/data/obs-plugins/awc-window-capture/install-manifest.json   # 卸载清单
+C:\ProgramData\obs-studio\plugins\awc-window-capture\
+├── awc-window-capture.dll
+└── data\
+    └── locale\
+        ├── en-US.ini
+        └── zh-CN.ini
 ```
 
 ```powershell
-# 自动定位 OBS（Steam / 官方安装版都能找到）
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1
-
-# 或指定目录
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/install.ps1 -ObsDir "D:\...\OBS Studio"
+# 一条命令安装到上面的布局
+cmake --install build/release --config Release --prefix "C:/ProgramData"
 ```
 
-脚本会先检查目标 DLL 是否被占用（即 OBS 是否在运行），被占用时直接报错而不是半途失败。
-也可以用 CMake：
+如果用的是免安装版 OBS，把同样的目录放到 `<OBS 根目录>\plugins\awc-window-capture\`。
 
-```powershell
-cmake --install build/release --config Release --prefix "<OBS 安装目录>"
-```
-
-卸载：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/uninstall.ps1
-```
-
-依据安装清单精确删除，并清理空目录。**没有注册表项、没有服务、没有驱动。**
+卸载：删掉 `<ProgramData>\obs-studio\plugins\awc-window-capture` 整个目录即可。
+**没有注册表项、没有服务、没有驱动。**
 
 ## 设计要点
 

@@ -101,9 +101,10 @@ ActivateAudioInterfaceAsync(
 ## 七、回归方式
 
 ```powershell
-# 1. 构建并安装
+# 1. 构建并安装（OBS 33 插件包布局）
 .\tools\build.ps1 -Preset release
-cmake --install build/release --config Release --prefix "D:\...\OBS Studio"
+cmake --install build/release --config Release --prefix "C:/ProgramData"
+# → C:\ProgramData\obs-studio\plugins\awc-window-capture\
 
 # 2. 生成场景（音频开关加 --audio）
 python tests\make-test-scene.py "<OBS>\config\obs-studio\basic\scenes\awc-test.json" --audio
@@ -112,3 +113,6 @@ python tests\make-test-scene.py "<OBS>\config\obs-studio\basic\scenes\awc-test.j
 obs64.exe --portable --multi --collection awc-test
 # 关键字：[awc-audio]
 ```
+
+> portable 模式只加载 `<OBS>\plugins\<插件>`，不读 `C:\ProgramData`。
+> 用 portable 验证时，把插件包同时复制一份到 `<OBS>\plugins\` 即可。

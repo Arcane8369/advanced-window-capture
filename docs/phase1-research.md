@@ -225,7 +225,7 @@ OBS 安装包**只带 DLL 和 PDB，不带头文件和导入库**（已确认：
 - 头文件：`obs-src/libobs/`（与 33.0.1 严格同版本）
 - `obsconfig.h`：模板只有 7 个 `#define`（`obsconfig.h.in` 已确认），手写即可
 - 导入库：`dumpbin /exports obs.dll` → `.def` → `lib /def:obs.def /machine:x64 /out:obs.lib`
-- 输出：`awc-window-capture.dll` → 安装到 `obs-plugins/64bit/`，**只新增文件，不碰任何原生 DLL**
+- 输出：`awc-window-capture.dll` → 按插件包布局放到 `C:\ProgramData\obs-studio\plugins\<插件名>\`，**只新增文件，不碰任何原生 DLL**
 
 需要确认的编译期依赖：`libobs/util/threading.h` 在 Windows 下可能引入 `deps/w32-pthreads` 头文件。如果编译报错，就从 OBS 官方 deps 仓库补该子模块（不改动 OBS 本体）。
 
