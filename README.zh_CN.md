@@ -62,28 +62,23 @@ OBS 原生的「窗口采集」在枚举窗口时会**直接跳过**这类窗口
 
 ## 安装
 
-OBS 33 起支持「插件包」目录，**不需要动 OBS 安装目录**。
+从 [Releases](https://github.com/Arcane8369/advanced-window-capture/releases) 下载
+`awc-window-capture-<版本>-win64.zip`，解压后把整个 `awc-window-capture` 文件夹放到
+`C:\ProgramData\obs-studio\plugins\`，然后重启 OBS：
 
-1. 下载 `awc-window-capture-<版本>-win64.zip` 并解压
-2. 把解压出来的整个 `awc-window-capture` 文件夹放到：
+```
+C:\ProgramData\obs-studio\plugins\awc-window-capture\
+├── bin\64bit\awc-window-capture.dll
+└── data\locale\{en-US,zh-CN}.ini
+```
 
-   ```
-   C:\ProgramData\obs-studio\plugins\
-   ```
+`bin\64bit\` 是 OBS 官方插件包的经典布局，loader 优先在这里找 dll，旧版 OBS 也能识别；
+只有根目录直接放 dll 的新布局反而是较新版本才支持。**不需要动 OBS 安装目录。**
 
-   放好后路径应该是：
-
-   ```
-   C:\ProgramData\obs-studio\plugins\awc-window-capture\awc-window-capture.dll
-   C:\ProgramData\obs-studio\plugins\awc-window-capture\data\locale\*.ini
-   ```
-
-3. 重启 OBS
-
-> 如果你用的是**免安装版 / 便携版** OBS，请放到 `<OBS 根目录>\plugins\awc-window-capture\`。
+> 免安装版 / 便携版 OBS 请放到 `<OBS 根目录>\plugins\awc-window-capture\`，结构相同。
 >
-> 注意：**不要**放到旧的 `obs-plugins\64bit\` 目录，两种布局不通用，
-> 同时存在会导致插件被加载两次。
+> 注意：**不要**放到旧的 `obs-plugins\64bit\` 目录。那里是 OBS 26 及更早的全局布局，
+> 与本插件包不通用，同时存在会导致插件被加载两次。
 
 ## 使用
 
@@ -224,6 +219,14 @@ cmake --install build/release --config Release --prefix "C:/ProgramData"
 
 产物：`build/release/Release/awc-window-capture.dll`。
 OBS 路径可在 `CMakePresets.json` 里配置，或用 `-DOBS_INSTALL_DIR=` / `-DOBS_SOURCE_DIR=` 覆盖。
+
+打包发布用：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/package-release.ps1 -Version 0.1.0-unstable.1
+```
+
+产物在 `release/`，解压即得到上面那套 `bin\64bit` + `data\locale` 结构。
 
 ## 目录结构
 

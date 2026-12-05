@@ -70,29 +70,24 @@ area only, force SDR, and compatibility mode.
 
 ## Installation
 
-OBS 33 and later support a "plugin bundle" directory, so **the OBS installation folder
-does not need to be touched**.
+Download `awc-window-capture-<version>-win64.zip` from
+[Releases](https://github.com/Arcane8369/advanced-window-capture/releases), extract it, and place the whole
+`awc-window-capture` folder into `C:\ProgramData\obs-studio\plugins\`, then restart OBS:
 
-1. Download and extract `awc-window-capture-<version>-win64.zip`
-2. Place the extracted `awc-window-capture` folder into:
+```
+C:\ProgramData\obs-studio\plugins\awc-window-capture\
+├── bin\64bit\awc-window-capture.dll
+└── data\locale\{en-US,zh-CN}.ini
+```
 
-   ```
-   C:\ProgramData\obs-studio\plugins\
-   ```
+`bin\64bit\` is the classic layout used by official OBS plugin packages: the loader looks there first, so older
+OBS versions work too. Putting the DLL straight into the bundle root is the newer, less compatible variant.
+**The OBS installation folder is left untouched.**
 
-   The resulting paths should be:
-
-   ```
-   C:\ProgramData\obs-studio\plugins\awc-window-capture\awc-window-capture.dll
-   C:\ProgramData\obs-studio\plugins\awc-window-capture\data\locale\*.ini
-   ```
-
-3. Restart OBS
-
-> If you use a **portable** build of OBS, place it under `<OBS root>\plugins\awc-window-capture\` instead.
+> Portable OBS: `<OBS root>\plugins\awc-window-capture\`, same layout.
 >
-> Note: do **not** put it in the legacy `obs-plugins\64bit\` directory. The two layouts are
-> not interchangeable, and having both will load the plugin twice.
+> Note: do **not** put it in the legacy `obs-plugins\64bit\` directory — that is the global layout used up to
+> OBS 26, it is not interchangeable with this bundle, and having both will load the plugin twice.
 
 ## Usage
 
@@ -239,6 +234,14 @@ cmake --install build/release --config Release --prefix "C:/ProgramData"
 Output: `build/release/Release/awc-window-capture.dll`.
 OBS paths can be set in `CMakePresets.json`, or overridden with
 `-DOBS_INSTALL_DIR=` / `-DOBS_SOURCE_DIR=`.
+
+To produce a distributable archive:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/package-release.ps1 -Version 0.1.0-unstable.1
+```
+
+The zip lands in `release/` and unpacks to the `bin\64bit` + `data\locale` layout shown above.
 
 ## Repository layout
 

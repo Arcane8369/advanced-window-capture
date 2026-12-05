@@ -83,10 +83,13 @@ set_target_properties(awc-window-capture PROPERTIES
 )
 
 # ---------------------------------------------------------------------------
-# 安装布局：OBS 33 的「插件包」约定（PluginModuleLoader_Windows.cpp）
+# 安装布局：插件包目录，dll 放在 bin/64bit/ 下
 #
-#   <prefix>/obs-studio/plugins/<Plugin>/<Plugin>.dll
+#   <prefix>/obs-studio/plugins/<Plugin>/bin/64bit/<Plugin>.dll
 #   <prefix>/obs-studio/plugins/<Plugin>/data/locale/*.ini
+#
+# 这是 OBS 官方插件包的经典布局（loader 先找 bin/64bit 再找根目录），
+# 从 OBS 27 到 33 都能识别，旧版 OBS 同样可用。
 #
 # 于是 `cmake --install ... --prefix "C:/ProgramData"` 会直接落到
 #   C:\ProgramData\obs-studio\plugins\awc-window-capture\
@@ -95,8 +98,8 @@ set_target_properties(awc-window-capture PROPERTIES
 set(AWC_BUNDLE_DIR "obs-studio/plugins/awc-window-capture")
 
 install(TARGETS awc-window-capture
-    RUNTIME DESTINATION "${AWC_BUNDLE_DIR}"
-    LIBRARY DESTINATION "${AWC_BUNDLE_DIR}"
+    RUNTIME DESTINATION "${AWC_BUNDLE_DIR}/bin/64bit"
+    LIBRARY DESTINATION "${AWC_BUNDLE_DIR}/bin/64bit"
 )
 
 install(DIRECTORY data/
@@ -115,10 +118,12 @@ if(AWC_INSTALL_TO_SYSTEM)
     set(AWC_PROGRAM_DATA "$ENV{ProgramData}" CACHE PATH "%ProgramData% 路径")
     add_custom_command(TARGET awc-window-capture POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory
+                "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/bin/64bit"
+        COMMAND ${CMAKE_COMMAND} -E make_directory
                 "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/data/locale"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "$<TARGET_FILE:awc-window-capture>"
-                "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/awc-window-capture.dll"
+                "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/bin/64bit/awc-window-capture.dll"
         COMMAND ${CMAKE_COMMAND} -E copy_directory
                 "${CMAKE_CURRENT_SOURCE_DIR}/data/locale"
                 "${AWC_PROGRAM_DATA}/obs-studio/plugins/awc-window-capture/data/locale"
